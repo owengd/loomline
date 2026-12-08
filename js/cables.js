@@ -67,10 +67,10 @@
       rating: { amps: NOAMPS, ampsNote: 'RF coax: no current rating. The centre conductor is copper-covered steel (24.5 Ω/100 ft max), so it is not suited to carrying power.', ohms: '24.5 Ω/100 ft (80.2 Ω/100 m) max, centre conductor', volts: '900 V max working', temp: null, od: '0.100 in (2.54 mm) nominal', other: 'Max power 880 W at 100 MHz, 420 W at 400 MHz, 260 W at 1 GHz', src: THERMAX } },
     { pn: 'LMR-240', type: 'Coax LMR-240 50 ohm', size: 'LMR-240', desc: 'low-loss coax, 50 ohm', cores: ['Centre conductor', 'Screen'],
       rating: { amps: NOAMPS, ampsNote: 'RF coax: no DC current rating published; RF power rating below.', ohms: 'inner 3.2, outer 3.89 Ω/1000 ft', volts: '1500 V DC withstand', temp: '−40 to +85 °C', other: 'RF power 0.26 kW at 900 MHz (40 °C ambient)', src: 'https://www.mouser.com/datasheet/2/18/1/LMR_240-1826522.pdf' } },
-    // CAN bus cable (Gareth, 19 Nov 2026). MODDIY's page gives no core colours, shield build or maker;
+    // CAN bus cable (Gareth, 19 Nov 2026). MODDIY's page gives no shield build or maker;
     // "80?" on the page is taken as 80 °C. Check the core colours on the reel.
     { pn: 'UL2547-USB2-B', type: '24AWG 4 Core USB (CAN)', size: '24 AWG', desc: 'MODDIY shielded 4-wire USB 2.0 cable, UL2547 24AWG/4C, black, 3.6 mm OD, VW-1 FT1',
-      cores: ['Core 1', 'Core 2', 'Core 3', 'Core 4', 'Screen'],
+      cores: ['Red', 'Black', 'White', 'Yellow', 'Screen'],   // Gareth, 9 Dec 2026: red 24V, black 0V, white CAN H, yellow CAN L
       rating: Object.assign(amps(24, 80, 4, 'Uses the 80 °C column (this cable\'s rating) and assumes copper cores.'), { ohms: null, volts: '300 V', temp: '80 °C (shown as “80?” on the page)', src: 'https://www.moddiy.com/products/2495/Shielded-4-Wire-USB-2.0-Cable-Wire-UL2547-24A-4C-Black.html' }) }
   ];
 

@@ -31,6 +31,10 @@
   function build(P, A) {
     const loomOf = new Map();               // ref -> loom name
     for (const e of A.parts.values()) { const n = loomOfSym(e.sym); if (n) loomOf.set(e.ref, n); }
+    // A splice (or splice box) joins its wires inside: each other pin on the net is wired to the splice
+    // pin drawn to it, not chained from part to part.
+    const splices = new Set();
+    for (const e of A.parts.values()) if (/^SP\d/i.test(e.ref) || /splice/i.test(prop(e.sym, 'Value'))) splices.add(e.ref);
     const looms = new Map();
     const get = (name) => { let L = looms.get(name); if (!L) looms.set(name, L = { name, parts: [], wires: [], cables: [], issues: [], pins: new Map() }); return L; };
     for (const [ref, name] of loomOf) get(name).parts.push(A.parts.get(ref));
@@ -86,6 +90,19 @@
         const others = pins.filter((p) => loomOf.get(p.ref) !== name);
         for (const p of lp) L.pins.set(pinKey(p), { pin: p, net: n, ends: others });
         if (lp.length < 2) continue;
+        const sp = lp.filter((p) => splices.has(p.ref));
+        if (sp.length) {
+          for (const p of lp) {
+            if (splices.has(p.ref)) continue;
+            const drawn = new Set(wiredTo(P, p));
+            const q = sp.find((x) => drawn.has(pinKey(x))) || sp[0];
+            let a = q, b = p;
+            if (ncmp(a.ref, b.ref) > 0 || (a.ref === b.ref && ncmp(a.number, b.number) > 0)) [a, b] = [b, a];
+            const t = tagFor(n, a, b);
+            L.wires.push({ no: A.wireNo[n.id] || '', net: n, signal: plain(n.shortName), a, b, tag: t, colour: t ? t.colour || '' : '', cable: t ? t.cable : null, core: t ? t.core : null });
+          }
+          continue;
+        }
         const pos = lp.map((p) => A.pinPos(p));
         const cost = (i, j) => {
           const a = lp[i], b = lp[j];
@@ -125,6 +142,17 @@
         if (!c) cm.set(w.cable.key, c = Object.assign({}, w.cable, { wires: [], ends: new Set() }));
         c.wires.push(w); c.ends.add(w.a.ref); c.ends.add(w.b.ref);
       }
+      // Cores of one multi-core cable tagged wire by wire (same product and length, same two ends)
+      // are one cable, as far as its core count allows.
+      const merged = new Map();
+      for (const [k, c] of Array.from(cm)) {
+        if (c.bus || !c.f.Cable_PN || !c.cores || c.cores < 2) continue;
+        const mk = [c.f.Cable_PN, c.m == null ? c.f.Cable_Length : c.m, Array.from(c.ends).sort(ncmp).join('~')].join('|');
+        const g = merged.get(mk);
+        if (g && g.wires.length + c.wires.length <= g.cores) { for (const w of c.wires) g.wires.push(w); cm.delete(k); }
+        else if (!g || g.wires.length >= g.cores) merged.set(mk, c);
+      }
+      if (merged.size) for (const c of cm.values()) for (const w of c.wires) { w.cable = c; w.tag = w.tag && Object.assign({}, w.tag, { cable: c }); }
       L.cables = Array.from(cm.values()).map((c) => Object.assign(c, { ends: Array.from(c.ends).sort(ncmp) })).sort((a, b) => ncmp(a.ends.join(), b.ends.join()) || ncmp(a.f.Cable_PN, b.f.Cable_PN));
       L.loose = L.wires.filter((w) => !w.cable);
       // What each part plugs into: the part outside the loom that most of its pins reach.
@@ -180,7 +208,7 @@
       const noPn = L.partRows.filter((r) => !r.mpn && !r.value).length;
       if (noPn) L.issues.push(`${noPn} part${noPn === 1 ? ' has' : 's have'} no value or part number.`);
       for (const c of L.cables) if (c.cores && c.wires.length > c.cores) L.issues.push(`${c.id} (${c.f.Cable_PN || c.f.Cable_Type}) carries ${c.wires.length} wires but has ${c.cores} cores.`);
-      const multi = Array.from(wiresAt).filter(([, ws]) => ws.length > 2).map(([k]) => k);
+      const multi = Array.from(wiresAt).filter(([k, ws]) => ws.length > 2 && !splices.has(k.replace(/\.[^.]*$/, ''))).map(([k]) => k);
       if (multi.length) L.issues.push(`Three or more wires in one pin: ${multi.slice(0, 4).join(', ')}${multi.length > 4 ? '…' : ''} (needs a splice).`);
       out.push(L);
     }

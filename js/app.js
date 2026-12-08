@@ -4,7 +4,7 @@
   'use strict';
   const K = window.KiCore, R = window.KiRender;
   const $ = (id) => document.getElementById(id);
-  const VERSION = '3.5.5';
+  const VERSION = '3.5.6';
 
   // ------------------------------------------------------------------ DOM helper
   function h(tag, attrs, ...kids) {
